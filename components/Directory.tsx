@@ -1,2 +1,50 @@
-'use client';import {useState} from 'react';import Link from 'next/link';import {tools} from '../data/tools';
-export default function Directory(){const [q,Q]=useState(''),[cat,C]=useState('All');const cats=['All',...new Set(tools.map(t=>t.category))];return <><section className="card"><small>✦ YOUR COSMIC TOOLKIT</small><h1>Free Astrology Tools.</h1><p>No signup, no paywall.</p><p>10 prototype tools · 200 planned</p></section><h2>Start here</h2><div className="row">{tools.filter(t=>t.enabled).map(t=><Link className="card" key={t.slug} href={'/tools/'+t.slug}>✧<h3>{t.name}</h3></Link>)}</div><label>Search calculators<input value={q} onChange={e=>Q(e.target.value)} placeholder="Search 200 tools…"/></label><div className="row">{cats.map(c=><button key={c} aria-pressed={c===cat} onClick={()=>C(c)}>{c} ({c==='All'?tools.length:tools.filter(t=>t.category===c).length})</button>)}</div><div className="grid">{tools.filter(t=>(cat==='All'||cat===t.category)&&t.name.toLowerCase().includes(q.toLowerCase())).map(t=><Link className="card" key={t.slug} href={'/tools/'+t.slug}><h3>{t.name}</h3><small>{t.enabled?'Prototype':'Planned'}</small></Link>)}</div></>}
+'use client';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { CATEGORIES, tools } from '../data/tools';
+
+export default function Directory({ live }: { live: string[] }) {
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState<string>('All');
+  const [showPlanned, setShowPlanned] = useState(false);
+  const liveSet = useMemo(() => new Set(live), [live]);
+  const query = q.trim().toLowerCase();
+  const shown = tools.filter((t) =>
+    (cat === 'All' || t.category === cat) &&
+    (showPlanned || liveSet.has(t.slug)) &&
+    (!query || t.name.toLowerCase().includes(query) || t.description.toLowerCase().includes(query)));
+  const grouped = CATEGORIES.map((c) => ({ c, list: shown.filter((t) => t.category === c) })).filter((g) => g.list.length);
+  const planned = tools.length - live.length;
+
+  return (
+    <>
+      <div className="search-bar">
+        <label htmlFor="q" className="sr-only">Search tools</label>
+        <input id="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${live.length} tools — try “love”, “moon” or “saturn”`} />
+      </div>
+      <div className="chips" role="group" aria-label="Filter by category">
+        {['All', ...CATEGORIES].map((c) => (
+          <button key={c} type="button" aria-pressed={c === cat} onClick={() => setCat(c)}>
+            {c} <span className="count">{tools.filter((t) => (c === 'All' || t.category === c) && (showPlanned || liveSet.has(t.slug))).length}</span>
+          </button>
+        ))}
+      </div>
+      <label className="check small"><input type="checkbox" checked={showPlanned} onChange={(e) => setShowPlanned(e.target.checked)} /> Also show the {planned} tools we haven’t built yet</label>
+      {grouped.map(({ c, list }) => (
+        <section key={c}>
+          <h2>{c}</h2>
+          <div className="tool-grid">
+            {list.map((t) => (
+              <Link className={`tool-card${liveSet.has(t.slug) ? '' : ' planned'}`} key={t.slug} href={`/tools/${t.slug}`}>
+                <h3>{t.name}</h3>
+                <p>{t.description}</p>
+                {!liveSet.has(t.slug) && <span className="badge">Coming later</span>}
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+      {!grouped.length && <p className="card">Nothing matches “{q}”. Try a planet, a sign, or a word like “love” or “career”.</p>}
+    </>
+  );
+}

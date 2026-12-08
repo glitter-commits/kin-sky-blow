@@ -1,5 +1,165 @@
-'use client';import {useEffect,useState} from 'react';import type {Tool} from '../data/tools';import * as E from '../lib/engine';
-const empty:E.Birth={date:'',time:'12:00',offset:0,lat:0,lon:0};const sample:E.Birth={date:'1991-11-20',time:'11:41',offset:11,lat:-37.8136,lon:144.9631};
-function Fields({b,set,only=false}:{b:E.Birth;set:(b:E.Birth)=>void;only?:boolean}){return <><label>Birth date<input required type="date" value={b.date} onChange={e=>set({...b,date:e.target.value})}/></label>{!only&&<><label>Local birth time<input required type="time" value={b.time} onChange={e=>set({...b,time:e.target.value})}/></label>{([['offset','UTC offset at birth (including daylight saving)'],['lat','Latitude (south negative)'],['lon','Longitude (west negative)']] as const).map(([k,label])=><label key={k}>{label}<input required type="number" step="any" value={b[k]} onChange={e=>set({...b,[k]:e.target.value===''?NaN:Number(e.target.value)})}/></label>)}</>}</>}
-export default function Calculator({tool}:{tool:Tool}){const [b,B]=useState(empty),[p,P]=useState(empty),[year,Y]=useState(new Date().getFullYear()),[rows,R]=useState<string[][]>([]),[points,S]=useState<{name:string;lon:number}[]>([]),[err,F]=useState('');useEffect(()=>{try{const s=localStorage.getItem('wits-birth');if(s)B(JSON.parse(s));}catch{}},[]);function run(){F('');R([]);S([]);try{let r:string[][]=[];const f=tool.engine;if(f==='life'){r=[['Life Path',String(E.lifePath(b.date))]];}else if(f==='moon'){const phase=E.norm(E.positions(new Date())[1].lon-E.positions(new Date())[0].lon);r=[['Current lunar elongation',phase.toFixed(2)+'°'],['Illuminated fraction (approx.)',((1-Math.cos(phase*Math.PI/180))*50).toFixed(1)+'%']];}else{const c=E.chart(b);const list=c.positions.map(x=>[x.name,E.zodiac(x.lon)]);switch(f){case 'chart':r=[...list,['Ascendant',E.zodiac(c.asc)],['Midheaven',E.zodiac(c.mc)],...E.wholeSignHouses(c.asc).map((x,i)=>['Whole sign house '+(i+1),E.zodiac(x)])];S(c.positions);break;case 'big3':r=[...list.slice(0,2),['Ascendant',E.zodiac(c.asc)]];break;case 'asc':r=[['Ascendant',E.zodiac(c.asc)]];break;case 'aspects':r=E.aspects(c.positions);break;case 'transits':r=E.aspects(E.positions(new Date()),c.positions);break;case 'synastry':r=E.aspects(c.positions,E.chart(p).positions);break;case 'return':{const t=E.solarReturn(b,year);r=[['Return (UTC)',t.toISOString()],...E.positions(t).map(x=>[x.name,E.zodiac(x.lon)])];break;}case 'dial':S(c.positions.map(x=>({...x,lon:E.norm(x.lon)%90*4})));r=c.positions.map(x=>[x.name,(x.lon%90).toFixed(2)+'°']);break;default:throw Error('Not implemented');}}R(r.length?r:[['No matching aspects','Using a fixed 6° orb']]);if(f!=='moon')localStorage.setItem('wits-birth',JSON.stringify(b));}catch(e){F(e instanceof Error?e.message:String(e));}}
-return <><form className="card" onSubmit={e=>{e.preventDefault();run()}}>{tool.engine!=='moon'&&<><button type="button" onClick={()=>B(sample)}>Use Melbourne test chart</button><Fields b={b} set={B} only={tool.engine==='life'}/></>}{tool.engine==='synastry'&&<><h2>Second person</h2><Fields b={p} set={P}/></>}{tool.engine==='return'&&<label>Return year<input type="number" value={year} onChange={e=>Y(Number(e.target.value))}/></label>}<button type="submit">Calculate ✦</button><button type="button" onClick={()=>{localStorage.removeItem('wits-birth');B(empty);R([]);S([])}}>Clear saved details</button></form>{err&&<p role="alert" className="error">{err}</p>}{rows.length>0&&<section className="card"><h2>Results</h2>{points.length>0&&<svg viewBox="0 0 320 320" role="img" aria-label="Planet longitude diagram"><circle cx="160" cy="160" r="130" fill="none" stroke="#C9A24B"/>{Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return <line key={i} x1={160+110*Math.cos(a)} y1={160-110*Math.sin(a)} x2={160+130*Math.cos(a)} y2={160-130*Math.sin(a)} stroke="#C9A24B"/>})}{points.map((x,i)=>{const a=x.lon*Math.PI/180;const r=90-i%3*18;return <g key={x.name}><circle cx={160+r*Math.cos(a)} cy={160-r*Math.sin(a)} r="3" fill="#C9A24B"/><text x={160+(r+10)*Math.cos(a)} y={160-(r+10)*Math.sin(a)} fill="white" fontSize="9">{x.name}</text></g>})}</svg>}<table><tbody>{rows.map((r,i)=><tr key={i}>{r.map((x,j)=><td key={j}>{x}</td>)}</tr>)}</tbody></table><p className="muted">Prototype calculations: tropical zodiac, whole sign houses, fixed 6° aspect orb. Verify independently.</p></section>}</>}
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { HOUSE_SYSTEMS, type HouseSystem } from '../lib/astro';
+import { LOT_REFS } from '../lib/tools/lots';
+import { IMPLEMENTATIONS } from '../lib/tools';
+import type { Result, Values } from '../lib/tools/types';
+import { emptyProfile, forgetProfile, hasBirth, SAMPLE, saveProfile, useProfile, type Profile } from '../lib/profile';
+import BirthFields from './BirthFields';
+import PlaceField from './PlaceField';
+import ResultView from './ResultView';
+
+const todayISO = () => new Date().toLocaleDateString('en-CA');
+
+export default function Calculator({ slug }: { slug: string }) {
+  const impl = IMPLEMENTATIONS[slug];
+  const inputs = impl.inputs;
+  const needs = (k: string) => inputs.includes(k as never);
+  const dateOnly = needs('birthDate') && !needs('birth');
+  const hasPersonal = needs('birth') || needs('birthDate') || needs('name');
+
+  const { profile, ready } = useProfile();
+  const [p, setP] = useState<Profile>(emptyProfile());
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [date, setDate] = useState('');
+  const [harmonic, setHarmonic] = useState(7);
+  const [lot, setLot] = useState({ a: 'Venus', b: 'Saturn', reverse: true });
+  const [result, setResult] = useState<Result | null>(null);
+  const [error, setError] = useState('');
+  const [remember, setRemember] = useState(true);
+  const [editing, setEditing] = useState(true);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const autoRan = useRef(false);
+
+  // Fill the form from what's saved on this device.
+  useEffect(() => {
+    if (!ready) return;
+    if (profile) { setP(profile); setEditing(!hasBirth(profile)); }
+  }, [ready, profile]);
+
+  const values: Values = useMemo(() => ({
+    birth: p.birth, partner: p.partner, name: p.name, partnerName: p.partnerName,
+    year, date: date || todayISO(), harmonic, lot, location: p.location, system: p.system,
+  }), [p, year, date, harmonic, lot]);
+
+  function run(v: Values = values, persist = true) {
+    setError('');
+    try {
+      const r = impl.run(v);
+      setResult(r);
+      if (persist && remember && hasPersonal) saveProfile(p);
+      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      if (hasPersonal) setEditing(false);
+    } catch (e) {
+      setResult(null);
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  // Tools that need nothing personal can answer straight away; saved profiles too.
+  useEffect(() => {
+    if (!ready || autoRan.current) return;
+    const canRun = !hasPersonal || (profile && (dateOnly ? !!profile.birth.date : hasBirth(profile)) && (!needs('name') || !!profile.name.trim()) && (!needs('partner') || !!profile.partner.date));
+    if (canRun) {
+      autoRan.current = true;
+      const v = profile ? { ...values, birth: profile.birth, partner: profile.partner, name: profile.name, partnerName: profile.partnerName, system: profile.system, location: profile.location } : values;
+      try { setResult(impl.run(v)); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    }
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const summary = hasBirth(p) && !editing;
+
+  return (
+    <>
+      <form className="card form" onSubmit={(e) => { e.preventDefault(); run(); }}>
+        {hasPersonal && summary && (
+          <div className="saved">
+            <div>
+              <strong>{p.name || 'Your details'}</strong>
+              <span className="muted"> · {p.birth.date}{!dateOnly && (p.birth.timeKnown ? ` at ${p.birth.time}` : ', time unknown')}{!dateOnly && p.birth.place ? ` · ${p.birth.place.name}` : ''}</span>
+            </div>
+            <button type="button" className="ghost small" onClick={() => setEditing(true)}>Edit</button>
+          </div>
+        )}
+
+        {(needs('birth') || needs('birthDate')) && (!summary) && (
+          <fieldset>
+            <legend>About you</legend>
+            {!profile && <p className="hint">Enter this once. It’s saved on this device only, so every other tool can use it.</p>}
+            <BirthFields value={p.birth} dateOnly={dateOnly} onChange={(birth) => setP({ ...p, birth })} />
+          </fieldset>
+        )}
+
+        {needs('name') && (
+          <div className="field">
+            <label htmlFor="fullname">Your full birth name</label>
+            <input id="fullname" autoComplete="name" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} placeholder="As it appears on your birth certificate" required />
+            {slug === 'chaldean-numerology' && <p className="hint">For Chaldean numerology, use the name you’re known by now.</p>}
+          </div>
+        )}
+
+        {needs('partner') && (
+          <fieldset>
+            <legend>About them</legend>
+            <div className="field">
+              <label htmlFor="pname">Their name <span className="muted">(optional)</span></label>
+              <input id="pname" value={p.partnerName} onChange={(e) => setP({ ...p, partnerName: e.target.value })} placeholder="So we can say “Sam” instead of “them”" />
+            </div>
+            <BirthFields who="them" value={p.partner} dateOnly={dateOnly} onChange={(partner) => setP({ ...p, partner })} />
+          </fieldset>
+        )}
+
+        {(needs('year') || needs('date') || needs('harmonic') || needs('lot') || needs('location')) && (
+          <fieldset>
+            <legend>Options</legend>
+            <div className="grid2">
+              {needs('year') && <label>Year<input type="number" min={1800} max={2200} value={year} onChange={(e) => setYear(Number(e.target.value))} /></label>}
+              {needs('date') && <label>Date <span className="muted">(default: today)</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>}
+              {needs('harmonic') && <label>Harmonic<input type="number" min={1} max={360} value={harmonic} onChange={(e) => setHarmonic(Number(e.target.value))} /></label>}
+            </div>
+            {needs('lot') && (
+              <div className="grid3">
+                <label>Ascendant + A<select value={lot.a} onChange={(e) => setLot({ ...lot, a: e.target.value })}>{LOT_REFS.map((r) => <option key={r}>{r}</option>)}</select></label>
+                <label>− B<select value={lot.b} onChange={(e) => setLot({ ...lot, b: e.target.value })}>{LOT_REFS.map((r) => <option key={r}>{r}</option>)}</select></label>
+                <label className="check"><input type="checkbox" checked={lot.reverse} onChange={(e) => setLot({ ...lot, reverse: e.target.checked })} /> Swap A and B for night births</label>
+              </div>
+            )}
+            {needs('location') && (
+              <PlaceField
+                label={needs('birth') ? 'Where you’ll be (optional)' : 'Where are you?'}
+                value={p.location}
+                onChange={(location) => setP({ ...p, location })}
+                hint={needs('birth') ? 'Leave blank to use your birthplace.' : 'Sunrise and sunset depend on where you are.'}
+              />
+            )}
+          </fieldset>
+        )}
+
+        {needs('birth') && (
+          <details className="manual">
+            <summary>Settings</summary>
+            <label>House system
+              <select value={p.system} onChange={(e) => setP({ ...p, system: e.target.value as HouseSystem })}>
+                {HOUSE_SYSTEMS.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+              </select>
+            </label>
+            <p className="hint">{HOUSE_SYSTEMS.find((h) => h.id === p.system)?.note}</p>
+          </details>
+        )}
+
+        <div className="actions">
+          <button type="submit" className="primary">{result ? 'Recalculate' : 'Show me'} ✦</button>
+          {hasPersonal && !summary && (
+            <>
+              <button type="button" className="ghost" onClick={() => { setP(SAMPLE); setEditing(true); setResult(null); }}>Try a sample chart</button>
+              <label className="check small"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember on this device</label>
+            </>
+          )}
+          {hasPersonal && profile && <button type="button" className="ghost small" onClick={() => { forgetProfile(); setP(emptyProfile()); setResult(null); setEditing(true); }}>Forget my details</button>}
+        </div>
+      </form>
+      {error && <p role="alert" className="card error">{error}</p>}
+      <div ref={resultRef}>{result && <ResultView result={result} />}</div>
+    </>
+  );
+}

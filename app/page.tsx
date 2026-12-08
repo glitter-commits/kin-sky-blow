@@ -1,1 +1,5 @@
-import Directory from '../components/Directory';export default function Page(){return <Directory/>}
+import Today from '../components/Today';
+
+export default function Page() {
+  return <Today />;
+}
