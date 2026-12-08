@@ -1,0 +1,7 @@
+# Written in the Stars — v0.1 source prototype
+
+Install Node.js 22, then run `npm install`, `npm run typecheck`, `npm run dev`. Open http://localhost:3000. For production run `npm run build` and `npm start`. No API key required. Do not deploy until tests pass.
+
+200 approved registry entries; 10 prototype implementations, 190 explicitly planned. No paid API or authentication. Birth data is stored locally. The test fixture uses Melbourne, UTC+11, 20 Nov 1991 11:41. Compare calculated positions against an independent ephemeris; do not force the expected values.
+
+Limitations: dependencies could not be downloaded in the creation environment, so compilation, astronomy API compatibility, numerical accuracy and browser/Lighthouse tests are unverified. Manual coordinates and historical UTC offset are required. Whole sign houses only; Placidus is not implemented. Solar return gives UTC and planetary positions only, not a relocated return chart. The dial and natal diagram are simplified, not professional chart wheels. Current moon phase is an approximate illumination result. Today currently shows the directory. No automatic geocoding, historical timezone lookup, or asteroid ephemeris. The 190 planned entries have generic metadata and placeholder input definitions. Font uses Georgia as an offline fallback. Next steps: install, typecheck, verify independent fixtures, improve chart rendering and accessibility, then approve first batch. Free hosting is subject to provider terms and limits.
