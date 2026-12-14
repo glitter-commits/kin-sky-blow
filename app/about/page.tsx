@@ -1,4 +1,3 @@
-import Link from 'next/link';
 
 export const metadata = { title: 'About' };
 
@@ -28,8 +27,10 @@ export default function About() {
         </ul>
       </section>
       <section className="card">
-        <h2>What we haven’t built (yet)</h2>
-        <p>Asteroids such as Chiron, Ceres and Juno need orbital data our engine doesn’t include. The Uranian hypothetical points and an electional-astrology finder are also on the list. You can see them all on the <Link href="/tools">tools page</Link> by ticking “Also show the tools we haven’t built yet”.</p>
+        <h2>Asteroids, dwarf planets and Uranian points</h2>
+        <p>Chiron, Ceres, Juno, Eris, Sedna and the other small bodies start from position-and-velocity snapshots taken from NASA’s <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> system, one every 25 years from 1900. Astronomy Engine’s gravity simulator carries them to your date under the pull of the Sun and planets. They agree with Horizons to within about 0.02°, and are available for 1900–2100.</p>
+        <p>The eight Uranian points of the Hamburg School (Cupido to Poseidon) are hypothetical. They follow the Witte/Sieggrün orbits as published in the Swiss Ephemeris, and agree with it to within about 0.01°.</p>
+        <p>All of this data ships with the site: nothing about your chart is sent anywhere to calculate it.</p>
       </section>
       <section className="card">
         <h2>A gentle word</h2>

@@ -88,3 +88,9 @@ test('unknown birth time still works for time-independent tools', () => {
   assert.ok(IMPLEMENTATIONS['sun-sign'].run({ ...(v as object), system: 'whole' } as never).headline);
   assert.throws(() => IMPLEMENTATIONS.ascendant.run({ ...(v as object), system: 'whole' } as never), /birth time/);
 });
+
+test('every catalogue tool is implemented', () => {
+  const missing = tools.filter((t) => !IMPLEMENTATIONS[t.slug]).map((t) => t.slug);
+  assert.deepEqual(missing, []);
+  assert.equal(tools.length, 200);
+});

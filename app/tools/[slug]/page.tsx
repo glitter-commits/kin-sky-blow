@@ -29,13 +29,7 @@ export default async function Page({ params }: Props) {
         <h1>{t.name}</h1>
         <p className="lead">{t.description}</p>
       </section>
-      {live ? <Calculator slug={slug} /> : (
-        <div className="card">
-          <h2>Not built yet</h2>
-          <p>We haven’t built this one. {plannedReason(t.category, slug)}</p>
-          <p>We’d rather leave a gap than show you numbers we can’t stand behind.</p>
-        </div>
-      )}
+      {live ? <Calculator slug={slug} /> : notFound()}
       {related.length > 0 && (
         <section>
           <h2>Related</h2>
@@ -48,9 +42,3 @@ export default async function Page({ params }: Props) {
   );
 }
 
-function plannedReason(category: string, slug: string) {
-  if (category === 'Special points' || slug.includes('chiron') || slug.includes('juno')) return 'Asteroids and distant bodies need their own orbital data, which our offline astronomy engine doesn’t include yet.';
-  if (category === 'Harmonics & midpoints') return 'The Uranian “transneptunian points” are hypothetical bodies, and we want to verify their published orbits before shipping them.';
-  if (slug === 'electional-astrology-finder') return 'Choosing a good moment depends heavily on what you’re starting, and we want to get the questions right first.';
-  return '';
-}

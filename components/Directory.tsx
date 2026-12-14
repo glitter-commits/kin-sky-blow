@@ -29,7 +29,7 @@ export default function Directory({ live }: { live: string[] }) {
           </button>
         ))}
       </div>
-      <label className="check small"><input type="checkbox" checked={showPlanned} onChange={(e) => setShowPlanned(e.target.checked)} /> Also show the {planned} tools we haven’t built yet</label>
+      {planned > 0 && <label className="check small"><input type="checkbox" checked={showPlanned} onChange={(e) => setShowPlanned(e.target.checked)} /> Also show the {planned} tools we haven’t built yet</label>}
       {grouped.map(({ c, list }) => (
         <section key={c}>
           <h2>{c}</h2>
