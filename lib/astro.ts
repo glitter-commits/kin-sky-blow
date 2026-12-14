@@ -80,6 +80,7 @@ export const GLYPHS: Record<string, string> = {
   Chiron: '⚷', Ceres: '⚳', Pallas: '⚴', Juno: '⚵', Vesta: '⚶', Psyche: 'Psy', Eros: 'Ero',
   AsteroidLilith: 'Lil', Amor: 'Amo', Aphrodite: 'Aph', Karma: 'Kar', Pholus: 'Pho', Nessus: 'Nes',
   Eris: 'Eri', Sedna: 'Sed', Haumea: 'Hau', Makemake: 'Mak',
+  Cupido: 'Cup', Hades: 'Had', Zeus: 'Zeu', Kronos: 'Kro', Apollon: 'Apo', Admetos: 'Adm', Vulkanus: 'Vul', Poseidon: 'Pos',
 };
 export const NAMES: Record<string, string> = {
   NorthNode: 'North Node', SouthNode: 'South Node', TrueNode: 'True Node',

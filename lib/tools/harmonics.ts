@@ -1,9 +1,11 @@
 import {
-  aspectsWithin, formatDeg, formatLon, norm, point, separation, signedDiff, signOf, type Point,
+  aspectsAcross, aspectsWithin, formatDeg, formatLon, norm, point, separation, signedDiff, signOf, type Point,
 } from '../astro';
 import { PLANET, SIGN } from '../meaning';
 import { chartOf, natalPoints, wheelOf } from './helpers';
 import type { Result, Row, ToolImpl, Values } from './types';
+import { uranianLon, type UranianId } from '../uranian';
+import { pointPage } from './points';
 
 const B: ToolImpl['inputs'] = ['birth'];
 
@@ -141,7 +143,50 @@ function harmonicChart(fixed?: number): ToolImpl {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Uranian (Hamburg School) hypothetical points
+// ---------------------------------------------------------------------------
+
+const URANIAN_NOTE = 'Witte/Sieggrün hypothetical points; elements as published in Swiss Ephemeris seorbel.txt.';
+const URANIAN_INTRO = 'In the Hamburg School of astrology, Alfred Witte and Friedrich Sieggrün used eight hypothetical points beyond Neptune. They are not real planets — each follows an imagined orbit — but Uranian astrologers read them in midpoint pictures, alongside the planets.';
+
+const URANIAN_ABOUT: Record<Exclude<UranianId, 'Vulkanus' | 'Poseidon'>, string> = {
+  Cupido: 'Cupido speaks of family, belonging, art and the groups you are part of.',
+  Hades: 'Hades speaks of what is hidden, decayed or neglected — and of the past you need to clear.',
+  Zeus: 'Zeus speaks of directed energy: creative drive, purpose, and the controlled use of fire.',
+  Kronos: 'Kronos speaks of authority, expertise and rising above the ordinary.',
+  Apollon: 'Apollon speaks of expansion, breadth, trade, science and success.',
+  Admetos: 'Admetos speaks of depth, endurance, blockage and getting to the root of things.',
+};
+
+function uranianTool(id: keyof typeof URANIAN_ABOUT): ToolImpl {
+  const page = pointPage(id, (c) => uranianLon(id, c.when), `${URANIAN_ABOUT[id]} ${URANIAN_INTRO}`);
+  return { inputs: page.inputs, run: (v) => { const r = page.run(v); return { ...r, notes: [...(r.notes ?? []), URANIAN_NOTE] }; } };
+}
+
+function vulkanusPoseidon(v: Values): Result {
+  const c = chartOf(v);
+  const pts = (['Vulkanus', 'Poseidon'] as const).map((id) => point(id, uranianLon(id, c.when)));
+  const contacts = aspectsAcross(pts, natalPoints(c), { maxOrb: 2 }).filter((x) => x.type.angle === 0 || x.type.angle === 180);
+  return {
+    headline: `Vulkanus at ${formatLon(pts[0].lon)}, Poseidon at ${formatLon(pts[1].lon)}.`,
+    lead: `Vulkanus is immense force — the power to push through. Poseidon is spiritual clarity — ideas, insight and seeing the truth. ${URANIAN_INTRO}`,
+    blocks: [
+      { kind: 'rows', title: 'Positions', rows: pts.map((p) => ({ glyph: p.glyph, label: p.name, value: formatLon(p.lon), note: `${PLANET[p.key].theme[0].toUpperCase()}${PLANET[p.key].theme.slice(1)}, in a ${SIGN[signOf(p.lon)].style} way.` })) },
+      { kind: 'rows', title: 'Close contacts (2°)', rows: contacts.length ? contacts.map((x) => ({ glyph: x.type.symbol, label: `${x.a.name} ${x.type.name.toLowerCase()} ${x.b.name}`, value: `${x.orb.toFixed(1)}°`, tone: x.type.nature })) : [{ label: 'None', value: '' }] },
+    ],
+    notes: [URANIAN_NOTE],
+  };
+}
+
 export const harmonics: Record<string, ToolImpl> = {
+  cupido: uranianTool('Cupido'),
+  hades: uranianTool('Hades'),
+  zeus: uranianTool('Zeus'),
+  kronos: uranianTool('Kronos'),
+  apollon: uranianTool('Apollon'),
+  admetos: uranianTool('Admetos'),
+  'vulkanus-and-poseidon': { inputs: B, run: vulkanusPoseidon },
   '90-dial': dial(90),
   '45-dial': dial(45),
   '360-dial': dial(360),

@@ -134,6 +134,15 @@ export const PLANET: Record<string, { theme: string; asks: string; short: string
   Sedna: { theme: 'slow, deep, ancestral themes and what survives in the cold', asks: 'What have I carried from before me?', short: 'depth' },
   Haumea: { theme: 'rebirth, fertility and your capacity to start again', asks: 'What keeps growing back?', short: 'renewal' },
   Makemake: { theme: 'resourcefulness and your connection to the natural world', asks: 'How do I make something from very little?', short: 'resourcefulness' },
+  // Uranian (Hamburg School) hypothetical points
+  Cupido: { theme: 'family, belonging, art and the groups you feel part of', asks: 'Where do I belong?', short: 'belonging' },
+  Hades: { theme: 'what is hidden, neglected or worn out — and the past you clear away', asks: 'What needs tidying up or letting go?', short: 'the hidden' },
+  Zeus: { theme: 'directed energy, creative drive and purposeful action', asks: 'Where do I aim my fire?', short: 'directed will' },
+  Kronos: { theme: 'authority, expertise and standing above the ordinary', asks: 'Where am I the expert?', short: 'mastery' },
+  Apollon: { theme: 'expansion, breadth, success and many-sidedness', asks: 'Where can I spread out?', short: 'expansion' },
+  Admetos: { theme: 'depth, endurance, slowing down and getting to the root', asks: 'Where do I hold steady?', short: 'endurance' },
+  Vulkanus: { theme: 'immense force and the power to push through', asks: 'Where is my strength greatest?', short: 'force' },
+  Poseidon: { theme: 'spiritual clarity, ideas and seeing the truth of things', asks: 'What do I see clearly?', short: 'clarity' },
 };
 
 export const HOUSE: { name: string; area: string }[] = [
