@@ -6,6 +6,7 @@ import { capitalise, ELEMENT, HOUSE, ordinal, PLANET, SIGN } from '../meaning';
 import { formatDate, formatWhen } from '../time';
 import { chartOf, natalPoints, partnerChart, placementRow, targetDate, wheelOf } from './helpers';
 import type { Result, Row, ToolImpl, Values } from './types';
+import { smallBodyPoint, type SmallBodyId } from '../smallbodies';
 
 const BP: ToolImpl['inputs'] = ['birth', 'partner'];
 const them = (v: Values) => v.partnerName?.trim() || 'them';
@@ -280,7 +281,51 @@ function compositeTransits(v: Values): Result {
 
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Juno and Chiron between two charts
+// ---------------------------------------------------------------------------
+
+const PERSONAL_KEYS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Asc', 'MC'];
+
+function smallBodyCompat(id: SmallBodyId, body: string, lead: string, empty: string, phrase: Record<'easy' | 'hard' | 'neutral', string>): ToolImpl {
+  return {
+    inputs: BP,
+    run(v) {
+      const a = chartOf(v), b = partnerChart(v);
+      const personal = (c: typeof a) => natalPoints(c).filter((p) => PERSONAL_KEYS.includes(p.key));
+      const theirs = them(v) === 'them' ? 'their' : `${them(v)}’s`;
+      const row = (mine: boolean) => (x: ReturnType<typeof aspectsAcross>[number]): Row => ({
+        glyph: x.type.symbol,
+        label: mine ? `Your ${body} ${x.type.name.toLowerCase()} ${theirs} ${x.b.name}` : `${capitalise(theirs)} ${body} ${x.type.name.toLowerCase()} your ${x.b.name}`,
+        value: `${x.orb.toFixed(1)}°`,
+        note: `${(phrase[x.type.nature as 'easy' | 'hard' | 'neutral'] ?? phrase.neutral).replace('WHO', mine ? 'you need' : them(v) === 'them' ? 'they need' : `${them(v)} needs`)} ${mine ? 'their' : 'your'} ${PLANET[x.b.key]?.short ?? x.b.name}.`,
+        tone: x.type.nature,
+      });
+      const mineList = aspectsAcross([smallBodyPoint(id, a.when)], personal(b), { maxOrb: 3 }).map(row(true));
+      const theirList = aspectsAcross([smallBodyPoint(id, b.when)], personal(a), { maxOrb: 3 }).map(row(false));
+      const all = [...mineList, ...theirList].sort((x, y) => parseFloat(x.value) - parseFloat(y.value));
+      return {
+        headline: all.length ? `${all.length} ${body} link${all.length > 1 ? 's' : ''} between you.` : `No close ${body} links between you.`,
+        lead,
+        blocks: [
+          { kind: 'rows', title: `Your ${body}`, rows: mineList.length ? mineList : [{ label: 'No close contacts', value: '', note: empty }] },
+          { kind: 'rows', title: `${capitalise(theirs)} ${body}`, rows: theirList.length ? theirList : [{ label: 'No close contacts', value: '', note: empty }] },
+        ],
+        notes: ['Major aspects within 3° to the planets and, when the birth time is known, the Ascendant and Midheaven.', 'Positions integrated from JPL Horizons data (available for 1900–2100).'],
+      };
+    },
+  };
+}
+
 export const compat: Record<string, ToolImpl> = {
+  'juno-compatibility': smallBodyCompat('juno', 'Juno',
+    'Juno is the asteroid of commitment: what you each need for a promise to feel fair and lasting. When one person’s Juno touches the other’s planets, that person can feel like “the kind of partner I need”, or show where expectations rub.',
+    'Commitment needs may be met in other ways between you.',
+    { easy: 'What WHO in commitment flows easily with', hard: 'What WHO in commitment is tested by', neutral: 'What WHO in commitment is bound up with' }),
+  'chiron-synastry': smallBodyCompat('chiron', 'Chiron',
+    'Chiron marks a tender spot. Where one person’s Chiron touches the other’s planets, you may brush against old hurts — and, handled gently, help each other heal. Go softly with these.',
+    'Old wounds are less likely to be stirred directly.',
+    { easy: 'An old hurt can soften alongside', hard: 'An old hurt may be pressed on by', neutral: 'An old hurt is closely tied to' }),
   'synastry-chart': { inputs: BP, run: synastry },
   'composite-chart': { inputs: BP, run: composite },
   'davison-relationship-chart': { inputs: BP, run: davison },
