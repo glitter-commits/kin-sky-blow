@@ -8,6 +8,7 @@ import { BIRTH_PHASE, capitalise, HOUSE, ordinal, PHASE_MEANING, PLANET, RULERS,
 import { ageAt, formatDate, formatDay, formatWhen, localToUtc } from '../time';
 import { chartOf, natalPoints, placementRow, retro, targetDate, timeWarning, wheelOf } from './helpers';
 import type { Result, Row, ToolImpl, Values } from './types';
+import { checkPlace, electionalWindows, INTENTIONS, RULES } from '../electional';
 
 const YEAR = 365.2422 * DAY;
 
@@ -818,7 +819,32 @@ const HOUR_GOOD: Record<string, string> = {
 
 // ---------------------------------------------------------------------------
 
+function electional(v: Values): Result {
+  const place = checkPlace(v.location ?? v.birth?.place);
+  const intention = v.intention ?? 'begin';
+  const label = INTENTIONS.find((x) => x.id === intention)!.label;
+  const windows = electionalWindows(intention, place, new Date());
+  const fmt = (d: Date) => formatWhen(d, place.tz);
+  return {
+    headline: windows.length ? `Best window for ${label.toLowerCase()}: ${fmt(windows[0].start)}.` : 'No clear windows in the next 30 days.',
+    lead: 'Electional astrology picks a moment whose sky suits what you’re starting. Every two-hour slot in the next 30 days is scored against the rules below; times when the Moon is void of course are left out. Use it as one input alongside the practical things — a good-enough time you can actually make beats a perfect one you can’t.',
+    blocks: [
+      { kind: 'rows', title: `Top windows · ${label}`, rows: windows.length ? windows.map((w) => ({
+        label: `${fmt(w.start)} → ${fmt(w.end)}`,
+        value: `${w.score > 0 ? '+' : ''}${w.score}`,
+        note: w.reasons.map((r) => `${r.text} (${r.weight > 0 ? '+' : ''}${r.weight})`).join(' · '),
+        tone: w.score > 0 ? 'easy' : w.score < 0 ? 'hard' : 'neutral',
+      })) : [{ label: 'Nothing stood out', value: '', note: 'Try a different intention, or simply avoid void-of-course times.' }] },
+      { kind: 'rows', title: 'How slots are scored', rows: RULES.filter((r) => r.appliesTo.includes(intention)).map((r) => ({
+        label: r.text, value: r.exclude ? 'excluded' : `${r.weight > 0 ? '+' : ''}${r.weight}`, tone: r.exclude || r.weight < 0 ? 'hard' : 'easy',
+      })) },
+    ],
+    notes: [`Times shown in ${place.tz} for ${place.name}.`, 'A fixed rule table drawn from traditional electional guidance (William Lilly and later authors), simplified. Rules that don’t apply to your intention are left out.'],
+  };
+}
+
 export const timing: Record<string, ToolImpl> = {
+  'electional-astrology-finder': { inputs: ['intention', 'location'], run: electional },
   'current-transits': { inputs: ['birth', 'date'], run: currentTransits },
   'personal-transit-calendar': { inputs: ['birth', 'date'], run: transitCalendar },
   'transit-aspect-grid': { inputs: ['birth', 'date'], run: transitGrid },

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HOUSE_SYSTEMS, type HouseSystem } from '../lib/astro';
 import { LOT_REFS } from '../lib/tools/lots';
+import { INTENTIONS, type Intention } from '../lib/electional';
 import { IMPLEMENTATIONS } from '../lib/tools';
 import type { Result, Values } from '../lib/tools/types';
 import { emptyProfile, forgetProfile, hasBirth, SAMPLE, saveProfile, useProfile, type Profile } from '../lib/profile';
@@ -24,6 +25,7 @@ export default function Calculator({ slug }: { slug: string }) {
   const [date, setDate] = useState('');
   const [harmonic, setHarmonic] = useState(7);
   const [lot, setLot] = useState({ a: 'Venus', b: 'Saturn', reverse: true });
+  const [intention, setIntention] = useState<Intention>('begin');
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState('');
   const [remember, setRemember] = useState(true);
@@ -39,8 +41,8 @@ export default function Calculator({ slug }: { slug: string }) {
 
   const values: Values = useMemo(() => ({
     birth: p.birth, partner: p.partner, name: p.name, partnerName: p.partnerName,
-    year, date: date || todayISO(), harmonic, lot, location: p.location, system: p.system,
-  }), [p, year, date, harmonic, lot]);
+    year, date: date || todayISO(), harmonic, lot, location: p.location, system: p.system, intention,
+  }), [p, year, date, harmonic, lot, intention]);
 
   function run(v: Values = values, persist = true) {
     setError('');
@@ -109,12 +111,19 @@ export default function Calculator({ slug }: { slug: string }) {
           </fieldset>
         )}
 
-        {(needs('year') || needs('date') || needs('harmonic') || needs('lot') || needs('location')) && (
+        {(needs('year') || needs('date') || needs('harmonic') || needs('lot') || needs('location') || needs('intention')) && (
           <fieldset>
             <legend>Options</legend>
             <div className="grid2">
               {needs('year') && <label>Year<input type="number" min={1800} max={2200} value={year} onChange={(e) => setYear(Number(e.target.value))} /></label>}
               {needs('date') && <label>Date <span className="muted">(default: today)</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>}
+              {needs('intention') && (
+                <label>What are you timing?
+                  <select value={intention} onChange={(e) => setIntention(e.target.value as Intention)}>
+                    {INTENTIONS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+                  </select>
+                </label>
+              )}
               {needs('harmonic') && <label>Harmonic<input type="number" min={1} max={360} value={harmonic} onChange={(e) => setHarmonic(Number(e.target.value))} /></label>}
             </div>
             {needs('lot') && (
@@ -126,10 +135,10 @@ export default function Calculator({ slug }: { slug: string }) {
             )}
             {needs('location') && (
               <PlaceField
-                label={needs('birth') ? 'Where you’ll be (optional)' : 'Where are you?'}
+                label={needs('birth') ? 'Where you’ll be (optional)' : needs('intention') ? 'Where will it happen?' : 'Where are you?'}
                 value={p.location}
                 onChange={(location) => setP({ ...p, location })}
-                hint={needs('birth') ? 'Leave blank to use your birthplace.' : 'Sunrise and sunset depend on where you are.'}
+                hint={needs('birth') ? 'Leave blank to use your birthplace.' : needs('intention') ? 'The rising sign depends on where it happens.' : 'Sunrise and sunset depend on where you are.'}
               />
             )}
           </fieldset>

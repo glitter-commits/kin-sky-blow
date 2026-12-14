@@ -1,4 +1,5 @@
 import type { Birth, HouseSystem, Place, Point } from '../astro';
+import type { Intention } from '../electional';
 
 export type Input =
   | 'birth' // full birth data (date, time, place)
@@ -10,7 +11,8 @@ export type Input =
   | 'date' // a target date, defaults to today
   | 'harmonic'
   | 'lot'
-  | 'location'; // where you are now
+  | 'location' // where you are now
+  | 'intention'; // what you're timing (electional)
 
 export type Values = {
   birth: Birth;
@@ -23,6 +25,7 @@ export type Values = {
   lot: { a: string; b: string; reverse: boolean };
   location: Place | null;
   system: HouseSystem;
+  intention?: Intention;
 };
 
 export type Row = { label: string; value: string; note?: string; glyph?: string; tone?: 'easy' | 'hard' | 'neutral' | 'minor' };
