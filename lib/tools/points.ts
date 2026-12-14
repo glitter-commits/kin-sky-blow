@@ -3,13 +3,15 @@ import {
   signOf, trueLilith, trueNode, type Chart, type Point,
 } from '../astro';
 import { capitalise, HOUSE, ordinal, PLANET, SIGN } from '../meaning';
-import { formatDate } from '../time';
+import { SMALL_BODIES, smallBodyLon, smallBodySpeed, type SmallBodyId } from '../smallbodies';
+import { ageAt, formatDate } from '../time';
+import { crossings, DAY } from '../astro';
 import { chartOf, natalPoints, timeWarning } from './helpers';
 import type { Result, Row, ToolImpl, Values } from './types';
 
 const B: ToolImpl['inputs'] = ['birth'];
 
-function pointPage(key: string, lonOf: (c: Chart) => number, about: string, extra?: (c: Chart, lon: number) => string[], needsTime = false): ToolImpl {
+export function pointPage(key: string, lonOf: (c: Chart) => number, about: string, extra?: (c: Chart, lon: number) => string[], needsTime = false): ToolImpl {
   return {
     inputs: B,
     run(v) {
@@ -144,7 +146,92 @@ function syzygy(v: Values): Result {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Asteroids, centaurs and dwarf planets
+
+const SMALL_BODY_NOTE = 'Position integrated from JPL Horizons data (available for 1900–2100).';
+
+const ABOUT: Record<string, string> = {
+  chiron: 'Chiron is a centaur — a small icy body orbiting between Saturn and Uranus. Named after the healer who could not heal himself, it marks where you carry a tender spot, and where you become wise for others.',
+  ceres: 'Ceres is the largest body in the asteroid belt, now counted as a dwarf planet. Named after the goddess of the harvest and of a mother’s grief, it shows how you give and receive care.',
+  pallas: 'Pallas, the second asteroid found, is named after the goddess of wisdom and strategy. It shows how your mind sees patterns and finds clever answers.',
+  juno: 'Juno, named after the queen of the gods and goddess of marriage, shows what you need for a commitment to feel fair and lasting.',
+  vesta: 'Vesta, the brightest asteroid, is named after the keeper of the sacred hearth. It shows what you devote yourself to, and what you protect.',
+  psyche: 'Psyche, a metal-rich asteroid, is named after the mortal who became the bride of Eros. It speaks of sensitivity, soul and the longing to be truly known.',
+  eros: 'Eros is a near-Earth asteroid named after the god of desire. It shows what stirs your passion and makes you feel vividly alive.',
+  lilith1181: 'Asteroid 1181 Lilith is a real body in the asteroid belt — not the same as Black Moon Lilith, which is a point in the Moon’s orbit. It speaks of refusing to be silenced.',
+  amor: 'Amor is a near-Earth asteroid named after the Roman Cupid. Astrologers read it as warm, unconditional, friendly love.',
+  aphrodite: 'Aphrodite is a main-belt asteroid named after the goddess of beauty. It colours what you find attractive and how you draw others in.',
+  karma: 'Asteroid 3811 Karma was named for the idea of cause and effect. It points to patterns that repeat until you notice them.',
+  pholus: 'Pholus is a centaur on a long orbit beyond Saturn. In myth, he opened the wine jar that set off a chain of events: small causes, big effects.',
+  nessus: 'Nessus is a centaur whose myth is about harm and its consequences. Astrologers link it to cycles of abuse or misuse of power, and to saying “this stops with me”.',
+  eris: 'Eris is a dwarf planet beyond Pluto, as massive as Pluto itself. Named after the goddess of discord, it speaks of fighting for what is overlooked.',
+  sedna: 'Sedna is a distant dwarf-planet candidate that takes over 11,000 years to orbit the Sun. Named after the Inuit sea goddess, it speaks of deep, slow, ancestral themes.',
+  haumea: 'Haumea is a fast-spinning dwarf planet named after the Hawaiian goddess of fertility and childbirth. It speaks of rebirth and starting again.',
+  makemake: 'Makemake is a dwarf planet named after the Rapa Nui creator god. It speaks of resourcefulness and connection to the natural world.',
+};
+
+function smallBodyTool(id: SmallBodyId, key: string): ToolImpl {
+  const page = pointPage(key, (c) => smallBodyLon(id, c.when), ABOUT[id], (c) =>
+    smallBodySpeed(id, c.when) < 0 ? ['It was retrograde when you were born: its themes tend to turn inward first, and develop on your own terms.'] : []);
+  return {
+    inputs: page.inputs,
+    run(v) {
+      const r = page.run(v);
+      return { ...r, notes: [...(r.notes ?? []), SMALL_BODY_NOTE] };
+    },
+  };
+}
+
+const YEAR = 365.2422 * DAY;
+const SCAN_END = Date.parse('2100-12-31T00:00:00Z');
+
+function chironReturn(v: Values): Result {
+  const c = chartOf(v);
+  const natal = smallBodyLon('chiron', c.when);
+  const start = +c.when + 40 * YEAR;
+  const wanted = +c.when + 60 * YEAR;
+  const end = Math.min(wanted, SCAN_END);
+  const notes = [SMALL_BODY_NOTE];
+  if (wanted > SCAN_END) notes.push('The search stops at the end of 2100, the limit of the asteroid data.');
+  const hits = start < end ? crossings((t) => smallBodyLon('chiron', new Date(t)), natal, start, end, 5) : [];
+  const groups: Date[][] = [];
+  for (const h of hits) {
+    const g = groups[groups.length - 1];
+    if (g && +h - +g[g.length - 1] < 400 * DAY) g.push(h); else groups.push([h]);
+  }
+  if (!groups.length) {
+    return {
+      headline: 'Your Chiron return falls outside the dates we can calculate.',
+      lead: 'Chiron comes back to its birth position roughly 50 years later. For your birth date, that lands after 2100.',
+      blocks: [{ kind: 'rows', rows: [{ label: 'Natal Chiron', value: formatLon(natal) }] }],
+      notes,
+    };
+  }
+  const first = groups[0];
+  const now = Date.now();
+  return {
+    headline: `Your Chiron return comes at age ${ageAt(c.when, first[0])}, around ${formatDate(first[0])}.`,
+    lead: `Chiron takes about 50 years to circle the Sun, so it comes back to where it was when you were born (${formatLon(natal)}) once in a lifetime, around 49–51. It’s often a time to make peace with an old hurt and to notice how much you’ve learned from it — and how you now help others with the same thing.`,
+    blocks: [{
+      kind: 'rows', title: 'Exact passes',
+      rows: first.map((d, i) => ({
+        label: `${ordinal(i + 1)} pass · age ${ageAt(c.when, d)}`, value: formatDate(d),
+        note: first.length > 1 && i === 0 ? 'Chiron loops back and forth over the spot while retrograde, so the return unfolds over about a year.' : undefined,
+        tone: +d < now ? 'minor' : 'neutral',
+      })),
+    }],
+    notes,
+  };
+}
+
+export const smallBodyTools: Record<string, ToolImpl> = {
+  ...Object.fromEntries(SMALL_BODIES.map((b) => [b.slug, smallBodyTool(b.id, b.key)])),
+  'chiron-return': { inputs: B, run: chironReturn },
+};
+
 export const points: Record<string, ToolImpl> = {
+  ...smallBodyTools,
   'mean-black-moon-lilith': pointPage('Lilith', (c) => meanLilith(c.when), 'Black Moon Lilith is the Moon’s furthest point from Earth (the mean apogee): the part of you that refuses to be tamed or made small.'),
   'true-black-moon-lilith': pointPage('TrueLilith', (c) => trueLilith(c.when), 'True (osculating) Lilith follows the Moon’s actual orbit and can sit up to ~30° from the mean. Some astrologers prefer it; many find it erratic.'),
   'north-node': pointPage('NorthNode', (c) => meanNode(c.when), 'The North Node is where the Moon’s path crosses the Sun’s going north: your direction of growth.', nodeExtra),

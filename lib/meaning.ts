@@ -116,6 +116,24 @@ export const PLANET: Record<string, { theme: string; asks: string; short: string
   EastPoint: { theme: 'a second ascendant — your instinctive self-presentation', asks: 'Who am I before I think about it?', short: 'instinct' },
   Fortune: { theme: 'the body, circumstances and where things flow your way', asks: 'Where does life support me?', short: 'fortune' },
   Spirit: { theme: 'your will, intentions and the work of the mind', asks: 'What do I choose to pursue?', short: 'purpose' },
+  // Asteroids, centaurs and dwarf planets
+  Chiron: { theme: 'your deepest wound, and the wisdom you find by tending it', asks: 'Where do I hurt, and what has it taught me?', short: 'healing' },
+  Ceres: { theme: 'how you nurture, and how you need to be cared for', asks: 'What makes me feel looked after?', short: 'nurture' },
+  Pallas: { theme: 'your strategic mind — seeing patterns and solving problems creatively', asks: 'How do I see the whole picture?', short: 'strategy' },
+  Juno: { theme: 'what you need from a committed partnership', asks: 'What makes a promise feel safe to me?', short: 'commitment' },
+  Vesta: { theme: 'what you devote yourself to, and how you keep your inner flame lit', asks: 'What is sacred to me?', short: 'devotion' },
+  Psyche: { theme: 'your soul’s sensitivity and longing for deep connection', asks: 'Where do I feel most seen?', short: 'soul' },
+  Eros: { theme: 'passion, desire and what makes you feel truly alive', asks: 'What lights me up?', short: 'passion' },
+  AsteroidLilith: { theme: 'the part of you that refuses to be silenced or made smaller', asks: 'Where do I insist on being myself?', short: 'independence' },
+  Amor: { theme: 'warm, unconditional, friendly love that asks for nothing back', asks: 'How do I care without conditions?', short: 'kindness' },
+  Aphrodite: { theme: 'beauty, attraction and the pleasure you take in being drawn to someone', asks: 'What do I find irresistible?', short: 'attraction' },
+  Karma: { theme: 'patterns that repeat until you notice them, and the choice to do it differently', asks: 'What keeps coming back for me?', short: 'patterns' },
+  Pholus: { theme: 'small actions that set big changes moving — lifting the lid on something', asks: 'What have I set in motion?', short: 'catalyst' },
+  Nessus: { theme: 'cycles of harm and the moment you decide they end with you', asks: 'Where do I draw the line?', short: 'accountability' },
+  Eris: { theme: 'fighting for what gets overlooked, and the courage to stir things up', asks: 'What will I stand up for?', short: 'disruption' },
+  Sedna: { theme: 'slow, deep, ancestral themes and what survives in the cold', asks: 'What have I carried from before me?', short: 'depth' },
+  Haumea: { theme: 'rebirth, fertility and your capacity to start again', asks: 'What keeps growing back?', short: 'renewal' },
+  Makemake: { theme: 'resourcefulness and your connection to the natural world', asks: 'How do I make something from very little?', short: 'resourcefulness' },
 };
 
 export const HOUSE: { name: string; area: string }[] = [

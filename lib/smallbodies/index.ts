@@ -6,10 +6,31 @@
 // Sun and planets, one step (usually a day) at a time. Each step's position is cached, so scanning
 // decades (as Chiron return does) only pays for each step once.
 
-import { A, DAY, norm } from '../astro';
+import { A, DAY, norm, point, type Point } from '../astro';
 import { SMALL_BODY_STATES, type SmallBodyId } from './states';
 
 export type { SmallBodyId } from './states';
+
+/** Each body's key in GLYPHS / NAMES / PLANET, and its catalogue slug. */
+export const SMALL_BODIES: { id: SmallBodyId; key: string; slug: string }[] = [
+  { id: 'chiron', key: 'Chiron', slug: 'chiron' },
+  { id: 'ceres', key: 'Ceres', slug: 'ceres' },
+  { id: 'pallas', key: 'Pallas', slug: 'pallas-athena' },
+  { id: 'juno', key: 'Juno', slug: 'juno' },
+  { id: 'vesta', key: 'Vesta', slug: 'vesta' },
+  { id: 'psyche', key: 'Psyche', slug: 'psyche' },
+  { id: 'eros', key: 'Eros', slug: 'eros' },
+  { id: 'lilith1181', key: 'AsteroidLilith', slug: 'asteroid-lilith' },
+  { id: 'amor', key: 'Amor', slug: 'amor' },
+  { id: 'aphrodite', key: 'Aphrodite', slug: 'aphrodite' },
+  { id: 'karma', key: 'Karma', slug: 'karma' },
+  { id: 'pholus', key: 'Pholus', slug: 'pholus' },
+  { id: 'nessus', key: 'Nessus', slug: 'nessus' },
+  { id: 'eris', key: 'Eris', slug: 'eris' },
+  { id: 'sedna', key: 'Sedna', slug: 'sedna' },
+  { id: 'haumea', key: 'Haumea', slug: 'haumea' },
+  { id: 'makemake', key: 'Makemake', slug: 'makemake' },
+];
 
 const RANGE_START = Date.parse('1900-01-01T00:00:00Z');
 const RANGE_END = Date.parse('2101-01-01T00:00:00Z');
@@ -96,4 +117,10 @@ export function smallBodySpeed(id: SmallBodyId, t: Date): number {
   const before = smallBodyLon(id, new Date(t.getTime() - DAY / 2));
   const after = smallBodyLon(id, new Date(t.getTime() + DAY / 2));
   return ((after - before + 540) % 360) - 180;
+}
+
+/** A chart point for a small body, keyed as in SMALL_BODIES. */
+export function smallBodyPoint(id: SmallBodyId, t: Date): Point {
+  const key = SMALL_BODIES.find((b) => b.id === id)!.key;
+  return point(key, smallBodyLon(id, t), smallBodySpeed(id, t));
 }

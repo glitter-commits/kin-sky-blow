@@ -77,12 +77,16 @@ export const GLYPHS: Record<string, string> = {
   Uranus: '♅', Neptune: '♆', Pluto: '♇', NorthNode: '☊', SouthNode: '☋', TrueNode: '☊',
   Lilith: '⚸', TrueLilith: '⚸', Asc: 'AC', MC: 'MC', Dsc: 'DC', IC: 'IC', Vertex: 'Vx',
   AntiVertex: 'AVx', EastPoint: 'EP', Fortune: '⊗', Spirit: '⊕',
+  Chiron: '⚷', Ceres: '⚳', Pallas: '⚴', Juno: '⚵', Vesta: '⚶', Psyche: 'Psy', Eros: 'Ero',
+  AsteroidLilith: 'Lil', Amor: 'Amo', Aphrodite: 'Aph', Karma: 'Kar', Pholus: 'Pho', Nessus: 'Nes',
+  Eris: 'Eri', Sedna: 'Sed', Haumea: 'Hau', Makemake: 'Mak',
 };
 export const NAMES: Record<string, string> = {
   NorthNode: 'North Node', SouthNode: 'South Node', TrueNode: 'True Node',
   Lilith: 'Black Moon Lilith', TrueLilith: 'True Lilith', Asc: 'Ascendant', MC: 'Midheaven',
   Dsc: 'Descendant', IC: 'Imum Coeli', AntiVertex: 'Anti-Vertex', EastPoint: 'East Point',
   Fortune: 'Lot of Fortune', Spirit: 'Lot of Spirit',
+  Pallas: 'Pallas Athena', AsteroidLilith: 'Asteroid Lilith',
 };
 export const nameOf = (key: string) => NAMES[key] ?? key;
 export const point = (key: string, lon: number, speed?: number): Point => ({
